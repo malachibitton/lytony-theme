@@ -1445,6 +1445,46 @@
         "info": "t:settings_schema.cart.settings.cart_drawer.collection.info"
       },
       {
+        "type": "product",
+        "id": "lytony_cart_trigger",
+        "label": "מוצר שמפעיל את ההצעה (Dreamask)"
+      },
+      {
+        "type": "product",
+        "id": "lytony_cart_upsell",
+        "label": "מוצר נלווה במגירה (AirFlow Pro)"
+      },
+      {
+        "type": "checkbox",
+        "id": "lytony_cart_cable",
+        "label": "הצגת כבל טעינה כלול לאחר אימות",
+        "default": false
+      },
+      {
+        "type": "number",
+        "id": "lytony_cart_shipping_min",
+        "label": "סכום מינימלי מזכה למשלוח חינם בש״ח",
+        "info": "הזן את הסכום המזכה אחרי הנחות. השאר 0 אם הזכאות תלויה בכתובת, בפרופיל או בתנאי אחר.",
+        "default": 0
+      },
+      {
+        "type": "checkbox",
+        "id": "lytony_cart_shipping_il",
+        "label": "הגדרות המשלוח החינם אומתו לשוק הישראלי",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "lytony_cart_nationwide",
+        "label": "הצגת משלוח לכל רחבי הארץ לאחר אימות",
+        "default": false
+      },
+      {
+        "type": "text",
+        "id": "lytony_cart_returns",
+        "label": "נוסח החזרות מאומת"
+      },
+      {
         "type": "color_scheme",
         "id": "cart_color_scheme",
         "label": "t:sections.all.colors.label",

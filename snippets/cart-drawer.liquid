@@ -17,14 +17,14 @@
   }
 </style>
 
-<cart-drawer class="drawer{% if cart == empty %} is-empty{% endif %}">
+<cart-drawer lang="he" dir="rtl" class="drawer{% if cart == empty %} is-empty{% endif %}">
   <div id="CartDrawer" class="cart-drawer">
     <div id="CartDrawer-Overlay" class="cart-drawer__overlay"></div>
     <div
       class="drawer__inner gradient color-{{ settings.cart_color_scheme }}"
       role="dialog"
       aria-modal="true"
-      aria-label="{{ 'sections.cart.title' | t }}"
+      aria-label="סל הקניות שלך"
       tabindex="-1"
     >
       {%- if cart == empty -%}
@@ -62,7 +62,11 @@
         </div>
       {%- endif -%}
       <div class="drawer__header">
-        <h2 class="drawer__heading">{{ 'sections.cart.title' | t }}</h2>
+        <h2 class="drawer__heading">
+          <span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-cart.svg' | inline_asset_content }}</span>
+          סל הקניות שלך
+          <span class="lytony-cart__count" aria-label="{{ cart.item_count }} פריטים">{{ cart.item_count }}</span>
+        </h2>
         <button
           class="drawer__close"
           type="button"
@@ -74,6 +78,7 @@
           </span>
         </button>
       </div>
+      <div class="lytony-cart__scroll">
       <cart-drawer-items
         view-event-payload="{{ cart | standard_event_data: 'view', context: 'dialog' | escape }}"
         view-event-trigger="manual"
@@ -81,6 +86,9 @@
           class=" is-empty"
         {% endif %}
       >
+        {%- if cart != empty -%}
+          {% render 'lytony-cart-shipping' %}
+        {%- endif -%}
         <form
           action="{{ routes.cart_url }}"
           id="CartDrawer-Form"
@@ -236,7 +244,7 @@
                             {%- for discount in item.line_level_discount_allocations -%}
                               <li class="discounts__discount">
                                 {{- 'icon-discount.svg' | inline_asset_content -}}
-                                {{ discount.discount_application.title }}
+                                {{ discount.discount_application.title | escape }}
                               </li>
                             {%- endfor -%}
                           </ul>
@@ -244,14 +252,20 @@
 
                         <td class="cart-item__totals right" role="cell" headers="CartDrawer-ColumnTotal">
                           {%- render 'loading-spinner' -%}
+                          {%- liquid
+                            assign reference_price = item.original_line_price
+                            if item.selling_plan_allocation == blank and item.variant.compare_at_price > item.original_price
+                              assign reference_price = item.variant.compare_at_price | times: item.quantity
+                            endif
+                          -%}
                           <div class="cart-item__price-wrapper">
-                            {%- if item.original_line_price != item.final_line_price -%}
+                            {%- if reference_price > item.final_line_price -%}
                               <div class="cart-item__discounted-prices">
                                 <span class="visually-hidden">
                                   {{ 'products.product.price.regular_price' | t }}
                                 </span>
                                 <s class="cart-item__old-price price price--end">
-                                  {{ item.original_line_price | money }}
+                                  {{ reference_price | money }}
                                 </s>
                                 <span class="visually-hidden">
                                   {{ 'products.product.price.sale_price' | t }}
@@ -266,6 +280,9 @@
                               </span>
                             {%- endif -%}
 
+                            {%- if reference_price > item.final_line_price -%}
+                              <small class="lytony-cart__saving">חיסכון {{ reference_price | minus: item.final_line_price | money }}</small>
+                            {%- endif -%}
                             {%- if item.variant.available and item.unit_price_measurement -%}
                               {% render 'unit-price',
                                 price: item.unit_price,
@@ -487,6 +504,25 @@
           <div id="CartDrawer-CartErrors" role="alert"></div>
         </form>
       </cart-drawer-items>
+        {%- if cart != empty -%}
+          {% render 'lytony-cart-offer' %}
+          <form class="lytony-cart__coupon" action="{{ routes.cart_update_url }}" method="post" data-cart-coupon>
+            <label for="LytonyCartCoupon">קוד קופון</label>
+            <div>
+              <input id="LytonyCartCoupon" name="discount" type="text" required autocomplete="off">
+              <button type="submit">החלה</button>
+            </div>
+            <p data-coupon-status role="status"></p>
+            <ul class="list-unstyled" aria-label="קופונים פעילים">
+              {%- for discount in cart.discount_applications -%}
+                {%- if discount.type == 'discount_code' -%}
+                  <li data-applied-code="{{ discount.title | escape }}">{{ discount.title | escape }}</li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+          </form>
+        {%- endif -%}
+      </div>
       <div class="drawer__footer">
         {%- if settings.show_cart_note -%}
           <details id="Details-CartDrawer">
@@ -511,7 +547,7 @@
         <!-- Start blocks -->
         <!-- Subtotals -->
 
-        <div class="cart-drawer__footer" {{ block.shopify_attributes }}>
+        <div class="cart-drawer__footer">
           <div>
             {%- if cart.cart_level_discount_applications.size > 0 -%}
               <ul class="discounts list-unstyled" role="list" aria-label="{{ 'customer.order.discount' | t }}">
@@ -526,8 +562,14 @@
             {%- endif -%}
           </div>
 
+          <dl class="lytony-cart__summary">
+            <div><dt>סכום מוצרים לפני הנחות בעגלה</dt><dd>{{ cart.original_total_price | money }}</dd></div>
+            {%- if cart.total_discount > 0 -%}
+              <div><dt>הנחות בעגלה</dt><dd>−{{ cart.total_discount | money }}</dd></div>
+            {%- endif -%}
+          </dl>
           <div class="totals" role="status">
-            <h2 class="totals__total">{{ 'sections.cart.estimated_total' | t }}</h2>
+            <h2 class="totals__total">סכום משוער</h2>
             <p class="totals__total-value">{{ cart.total_price | money_with_currency }}</p>
           </div>
 
@@ -574,7 +616,7 @@
 
         <!-- CTAs -->
 
-        <div class="cart__ctas" {{ block.shopify_attributes }}>
+        <div class="cart__ctas">
           <button
             type="submit"
             id="CartDrawer-Checkout"
@@ -585,9 +627,26 @@
               disabled
             {% endif %}
           >
-            {{ 'sections.cart.checkout' | t }}
+            <span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-lock.svg' | inline_asset_content }}</span>
+            המשך לתשלום מאובטח
           </button>
         </div>
+        {%- if shop.enabled_payment_types.size > 0 -%}
+          <ul class="lytony-cart__payments list-unstyled" role="list" aria-label="אמצעי תשלום">
+            {%- for type in shop.enabled_payment_types -%}
+              <li>{{ type | payment_type_svg_tag }}</li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+        <ul class="lytony-cart__trust list-unstyled" role="list">
+          <li><span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-padlock.svg' | inline_asset_content }}</span>תשלום מאובטח</li>
+          {%- if settings.lytony_cart_returns != blank -%}
+            <li><span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-return.svg' | inline_asset_content }}</span>{{ settings.lytony_cart_returns | escape }}</li>
+          {%- endif -%}
+          {%- if settings.lytony_cart_nationwide -%}
+            <li><span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-truck.svg' | inline_asset_content }}</span>משלוח לכל רחבי הארץ</li>
+          {%- endif -%}
+        </ul>
       </div>
     </div>
   </div>

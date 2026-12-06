@@ -1,0 +1,70 @@
+{%- liquid
+  assign trigger_product = settings.lytony_cart_trigger
+  assign offer = settings.lytony_cart_upsell
+  assign has_trigger = false
+  assign has_offer = false
+  for item in cart.items
+    if item.product.id == trigger_product.id
+      assign has_trigger = true
+    endif
+    if item.product.id == offer.id
+      assign has_offer = true
+    endif
+  endfor
+  assign variants = offer.variants | where: 'available', true
+  assign variant = variants.first
+-%}
+{%- if has_trigger and settings.lytony_cart_cable -%}
+  <p class="lytony-cart__callout">
+    <span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span>
+    כבל טעינה כלול בכל הזמנת Dreamask
+  </p>
+{%- endif -%}
+{%- if has_trigger and offer.available and variant and has_offer == false -%}
+  {%- assign offer_image = variant.featured_image | default: offer.featured_image -%}
+  <section class="lytony-cart__offer" aria-labelledby="LytonyCartOfferTitle">
+    <h3 id="LytonyCartOfferTitle">השלימו את חוויית השינה שלכם</h3>
+    <div class="lytony-cart__offer-content">
+      {% if offer_image %}
+        {{ offer_image | image_url: width: 144 | image_tag: widths: '72, 144', sizes: '72px', loading: 'lazy', alt: '' }}
+      {% endif %}
+      <div>
+        <strong>{{ offer.title | escape }}</strong>
+        {%- if offer.description != blank -%}
+          <p>{{ offer.description | strip_html | strip | truncate: 120 | escape }}</p>
+        {%- endif -%}
+        <product-form>
+          <div class="product-form__error-message-wrapper" role="alert" hidden>
+            <span class="product-form__error-message"></span>
+          </div>
+          <form method="post" action="{{ routes.cart_add_url }}" data-lytony-offer>
+            {%- if variants.size > 1 -%}
+              <label for="LytonyCartVariant">בחרו אפשרות</label>
+              <select id="LytonyCartVariant" name="id">
+                {%- for option in variants -%}
+                  <option value="{{ option.id }}" data-quantity="{{ option.quantity_rule.min | default: 1 }}" data-price="{{ option.price | money | escape }}"
+                    {% if option.compare_at_price > option.price %}data-compare="{{ option.compare_at_price | money | escape }}"{% endif %}>
+                    {{ option.title | escape }} · {{ option.price | money }}
+                  </option>
+                {%- endfor -%}
+              </select>
+            {%- else -%}
+              <input type="hidden" name="id" value="{{ variant.id }}">
+            {%- endif -%}
+            <input type="hidden" name="quantity" value="{{ variant.quantity_rule.min | default: 1 }}">
+            <p class="lytony-cart__offer-price" aria-live="polite">
+              <b data-offer-price>{{ variant.price | money }}</b>
+              <s data-offer-compare {% unless variant.compare_at_price > variant.price %}hidden{% endunless %}>
+                {%- if variant.compare_at_price > variant.price -%}{{ variant.compare_at_price | money }}{%- endif -%}
+              </s>
+            </p>
+            <button type="submit" class="button lytony-cart__add">
+              <span>+ הוספה להזמנה</span>
+              {%- render 'loading-spinner' -%}
+            </button>
+          </form>
+        </product-form>
+      </div>
+    </div>
+  </section>
+{%- endif -%}

@@ -399,9 +399,9 @@
     {%- endif -%}
 
     {%- if settings.cart_type == 'drawer' -%}
+      <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
       <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
-  </body>
  <!-- Custom Professional WhatsApp Floating Widget for Lytony -->
 <div style="position: fixed; bottom: 25px; left: 20px; z-index: 99999; display: flex; align-items: center; gap: 10px; direction: rtl; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
     <!-- Bubble text -->
@@ -417,7 +417,5 @@
         </svg>
     </a>
 </div>
-</div>
-</div>
-    </div>
-
+  </body>
+</html>

@@ -37,6 +37,8 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
 
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
       if (event.source === 'cart-items') return;
+      if (this.tagName === 'CART-DRAWER-ITEMS' && ['lytony-coupon', 'product-form'].includes(event.source) &&
+          event.cartData?.sections?.['cart-drawer']) return;
       return this.onCartUpdate();
     });
   }
@@ -65,7 +67,7 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   }
 
   resetQuantityInput(id) {
-    const input = this.querySelector(`#Quantity-${id}`);
+    const input = this.querySelector(`#Quantity-${id}, #Drawer-quantity-${id}`);
     input.value = input.getAttribute('value');
     this.isEnterPressed = false;
   }
@@ -115,13 +117,9 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
         .then((response) => response.text())
         .then((responseText) => {
           const html = new DOMParser().parseFromString(responseText, 'text/html');
-          const selectors = ['cart-drawer-items', '.cart-drawer__footer'];
-          for (const selector of selectors) {
-            const targetElement = document.querySelector(selector);
-            const sourceElement = html.querySelector(selector);
-            if (targetElement && sourceElement) {
-              targetElement.replaceWith(sourceElement);
-            }
+          const drawer = this.closest('cart-drawer');
+          if (drawer && this.isConnected && html.querySelector('#CartDrawer')) {
+            drawer.renderContents({ sections: { 'cart-drawer': responseText } }, { open: false });
           }
         })
         .catch((e) => {
@@ -216,6 +214,8 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
           this.classList.toggle('is-empty', parsedState.item_count === 0);
           const cartDrawerWrapper = document.querySelector('cart-drawer');
           const cartFooter = document.getElementById('main-cart-footer');
+          const drawerScroll = cartDrawerWrapper?.querySelector('.lytony-cart__scroll')?.scrollTop;
+          const previousShippingProgress = cartDrawerWrapper?.shippingProgress?.();
 
           if (cartFooter) cartFooter.classList.toggle('is-empty', parsedState.item_count === 0);
           if (cartDrawerWrapper) cartDrawerWrapper.classList.toggle('is-empty', parsedState.item_count === 0);
@@ -229,6 +229,11 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
               section.selector
             );
           });
+          if (cartDrawerWrapper?.classList.contains('active')) {
+            const scroller = cartDrawerWrapper.querySelector('.lytony-cart__scroll');
+            if (scroller && drawerScroll) scroller.scrollTop = drawerScroll;
+            cartDrawerWrapper.animateShippingProgress?.(previousShippingProgress);
+          }
           const updatedValue = parsedState.items[line - 1] ? parsedState.items[line - 1].quantity : undefined;
           let message = '';
           if (items.length === parsedState.items.length && updatedValue !== parseInt(quantityElement.value)) {

@@ -21,6 +21,8 @@ if (!customElements.get('product-form')) {
         evt.preventDefault();
         if (this.submitButton.getAttribute('aria-disabled') === 'true') return;
 
+        const drawerOffer = this.form.hasAttribute('data-lytony-offer');
+        if (drawerOffer && this.cart?.couponPending) return;
         this.handleErrorMessage();
 
         this.submitButton.setAttribute('aria-disabled', true);
@@ -38,7 +40,7 @@ if (!customElements.get('product-form')) {
             this.cart.getSectionsToRender().map((section) => section.id)
           );
           formData.append('sections_url', window.location.pathname);
-          this.cart.setActiveElement(document.activeElement);
+          if (!drawerOffer) this.cart.setActiveElement(document.activeElement);
         }
         config.body = formData;
 
@@ -106,6 +108,7 @@ if (!customElements.get('product-form')) {
             }
           })
           .catch((e) => {
+            if (drawerOffer) this.handleErrorMessage('לא הצלחנו להוסיף את המוצר. נסו שוב.');
             console.error(e);
             this.dispatchCartErrorEvent(e.message || 'Network error', 'SERVICE_UNAVAILABLE');
             linesUpdateDeferred?.reject(e);

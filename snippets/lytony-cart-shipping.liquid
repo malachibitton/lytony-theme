@@ -1,0 +1,21 @@
+{%- liquid
+  assign threshold = settings.lytony_cart_shipping_min | times: 100 | round
+  assign remaining = threshold | minus: cart.total_price | at_least: 0
+-%}
+{%- if settings.lytony_cart_shipping_il and threshold > 0 and localization.country.iso_code == 'IL' and cart.currency.iso_code == 'ILS' and cart.requires_shipping -%}
+  {%- assign progress = cart.total_price | times: 100.0 | divided_by: threshold | at_most: 100 -%}
+  <div class="lytony-cart__shipping">
+    <p id="LytonyCartShipping" role="status">
+      <span class="lytony-cart__icon" aria-hidden="true">{{ 'icon-truck.svg' | inline_asset_content }}</span>
+      {%- if remaining == 0 -%}
+        איזה כיף! קיבלת משלוח חינם
+      {%- else -%}
+        עוד {{ remaining | money }} והמשלוח שלך בחינם!
+      {%- endif -%}
+    </p>
+    <div class="lytony-cart__progress" role="progressbar" aria-labelledby="LytonyCartShipping"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress | round }}">
+      <span style="inline-size: {{ progress }}%"></span>
+    </div>
+  </div>
+{%- endif -%}
